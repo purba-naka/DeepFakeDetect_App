@@ -1,49 +1,89 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Deepfake Detector</title>
-    <style>
-        body { font-family: Arial; padding: 40px; text-align: center; }
-        #preview { margin-top: 20px; max-width: 300px; }
-    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
 </head>
-<body>
+<body class="bg-gradient-to-br from-gray-900 via-gray-800 to-black min-h-screen flex items-center justify-center p-6 text-gray-200">
 
-<h2>Deepfake Image Detector</h2>
-<p>Upload gambar untuk dilakukan analisis</p>
+    <div class="bg-gray-900/60 backdrop-blur-xl p-10 rounded-3xl shadow-2xl w-full max-w-2xl border border-white/10 relative overflow-hidden">
 
-<input type="file" id="fileInput">
-<br>
-<img id="preview" hidden>
+        <div class="absolute -top-10 -left-10 w-52 h-52 bg-blue-500/20 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-10 -right-10 w-60 h-60 bg-indigo-600/20 rounded-full blur-3xl"></div>
 
-<h3 id="result"></h3>
+        <h2 class="text-4xl font-extrabold text-blue-400 drop-shadow mb-3 text-center">Deepfake Image Detector</h2>
+        <p class="text-gray-400 mb-8 text-center">Unggah gambar untuk dianalisis oleh kecerdasan buatan.</p>
 
-<script>
-document.getElementById("fileInput").onchange = async function(event) {
-    const file = event.target.files[0];
-    if (!file) return;
+        <div class="mb-6 flex justify-center">
+            <label for="fileInput" 
+                class="cursor-pointer inline-block py-3 px-10 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+                Pilih Gambar
+            </label>
+            <input type="file" id="fileInput" class="hidden" accept="image/*">
+        </div>
 
-    // Preview image
-    const preview = document.getElementById("preview");
-    preview.src = URL.createObjectURL(file);
-    preview.hidden = false;
+        <div id="previewContainer" class="border border-gray-700 bg-gray-800/40 p-4 rounded-2xl transition-all duration-300 hover:border-blue-500 text-center">
+            <img id="preview" class="mx-auto rounded-xl shadow-lg max-h-80 hidden" />
+            <p id="placeholder" class="text-gray-500 py-6">Tidak ada gambar yang dipilih</p>
+        </div>
 
-    const formData = new FormData();
-    formData.append("file", file);
+        <div id="loadingIndicator" class="hidden flex flex-col items-center justify-center mt-8">
+            <lottie-player src="https://assets4.lottiefiles.com/packages/lf20_mjlh3hcy.json" background="transparent" speed="1" style="width: 130px; height: 130px;" loop autoplay></lottie-player>
+            <p class="text-blue-400 font-semibold -mt-4">Menganalisis...</p>
+        </div>
 
-    // Send to backend
-    const res = await fetch("/predict", {
-        method: "POST",
-        body: formData
-    });
+        <div id="result" class="text-xl font-bold text-gray-300 p-6 bg-gray-800/60 rounded-2xl border border-gray-700 shadow-inner mt-8 text-center">
+            <span class="text-sm font-normal text-gray-500">Hasil akan muncul di sini.</span>
+        </div>
 
-    const data = await res.json();
-    document.getElementById("result").innerHTML = `
-        <b>Prediction:</b> ${data.label}<br>
-        <b>Fake Probability:</b> ${data.fake_probability}%
-    `;
-};
-</script>
+    </div>
 
+    <script>
+        document.getElementById("fileInput").onchange = async function(event) {
+            const file = event.target.files[0];
+            const resultElement = document.getElementById("result");
+            const preview = document.getElementById("preview");
+            const placeholder = document.getElementById("placeholder");
+            const loadingIndicator = document.getElementById("loadingIndicator");
+
+            if (!file) return;
+
+            preview.src = URL.createObjectURL(file);
+            preview.classList.remove("hidden");
+            placeholder.classList.add("hidden");
+
+            resultElement.innerHTML = `<span class=\"text-sm font-normal text-gray-400\">Mengirim gambar ke server...</span>`;
+
+            loadingIndicator.classList.remove("hidden");
+            resultElement.classList.add("opacity-40");
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            try {
+                const res = await fetch("/predict", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await res.json();
+                let color = data.label === 'FAKE' ? 'text-red-500' : 'text-green-400';
+
+                resultElement.innerHTML = `
+                    <p class=\"text-3xl font-extrabold mb-3\">Prediksi: <span class=\"${color}\">${data.label}</span></p>
+                    <p class=\"text-lg text-gray-300\">Probabilitas Fake: <span class=\"font-mono\">${parseFloat(data.fake_probability).toFixed(2)}%</span></p>
+                `;
+
+            } catch (error) {
+                resultElement.innerHTML = `<p class=\"text-red-400\">Error: Tidak dapat terhubung ke server.</p>`;
+            } finally {
+                loadingIndicator.classList.add("hidden");
+                resultElement.classList.remove("opacity-40");
+            }
+        };
+    </script>
 </body>
 </html>

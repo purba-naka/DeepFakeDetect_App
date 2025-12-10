@@ -6,7 +6,6 @@ import numpy as np
 
 app = Flask(__name__)
 
-# Load model
 model = load_model("model_deepfake_final4.keras")
 
 IMG_SIZE = (224, 224)
